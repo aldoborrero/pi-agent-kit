@@ -27,6 +27,11 @@ After `bun install`, restart Pi to replace the loaded tools and event handlers.
 - The old `/web_search` and `/web_fetch` configuration commands are gone.
   Upstream supplies `/websearch` and `/curator`.
 - `/notify` is gone. Use `--no-notify` or the `notify` settings object.
+- `grep` is Pi's built-in tool again; `pi-natives` no longer replaces it. The
+  built-in is off by default, so add `"defaultTools": ["+grep"]` to
+  `~/.pi/agent/settings.json` to keep it. Its parameters are `ignoreCase`,
+  `literal`, `context` and `limit`; `ignore_case`, `type`, `multiline` and
+  `mode` are gone.
 
 ## Web configuration
 

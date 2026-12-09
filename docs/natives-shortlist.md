@@ -9,7 +9,6 @@ decision does not have to be re-litigated.
 
 | API | Consumer | PR |
 |---|---|---|
-| `grep` (native ripgrep engine) | `pi-natives` tool (replaces the JS built-in, JS fallback) | #2 |
 | `astGrep` (pattern mode; CLI fallback for rule/inspect) | `pi-natives` tool (replaced `pi-ast-grep`) | #2 |
 | `pdfToMarkdown` + OCR classification | `pi-natives` tool (registered only when the addon loads) | #2 |
 | `countTokens` (O200k base) | `pi-context` exact token counts (was `length/4`) | #2 |
@@ -22,6 +21,7 @@ decision does not have to be re-litigated.
 
 | Candidate | Why not (today) |
 |---|---|
+| `grep` | Removed: Pi's built-in `grep` already runs ripgrep, and the native replacement changed its parameter contract (`ignore_case` for `ignoreCase`, no `literal`) |
 | `fuzzyFind` | Different semantics from the glob-based `find` built-in; replacing `find` with fuzzy matching would change the model's contract, not improve it |
 | `FileLock` | `pi-loop`'s `loop-lock.ts` protocol (heartbeat, staleness, PID liveness, TOCTOU hardening) is well-tested; FileLock would be a marginal rewrite win |
 | `EditSession` | Adopted (opt-in) as an alternative executor for the native `edits[]` payload — Rust matching, session snapshots with the no-op loop guard, auto-generated blocking; batch semantics differ from the kit contract (incremental vs original-content), so default stays `pi` (PR #20) |

@@ -25,13 +25,10 @@
     "url": "https://github.com/aldoborrero/pi-agent-kit.git"
   },
   "dependencies": {
-    "acorn": "^8.16.0",
     "codex-plugin-cc": "github:openai/codex-plugin-cc",
-    "gray-matter": "^4.0.3",
     "@aldoborrero/pi-common": "*",
     "@bacnh85/pi-subagent": "^0.23.2",
-    "@quintinshaw/pi-dynamic-workflows": "^3.13.1",
-    "pi-lsp-extension": "github:samfoy/pi-lsp-extension"
+    "@quintinshaw/pi-dynamic-workflows": "^3.13.1"
   },
   "devDependencies": {
     "@earendil-works/pi-agent-core": "^1.8.0",

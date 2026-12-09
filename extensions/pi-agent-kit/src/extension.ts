@@ -24,7 +24,6 @@ import registerFooter from "@aldoborrero/pi-footer/src/extension.ts";
 import registerLoop from "@aldoborrero/pi-loop/src/extension.ts";
 import registerNotify from "@bacnh85/pi-notify/extensions/index.js";
 import registerAskUserQuestion from "@juicesharp/rpiv-ask-user-question";
-import registerPhoenix from "pi-phoenix";
 import registerSandbox from "@aldoborrero/pi-sandbox/src/extension.ts";
 import registerSuggest from "@aldoborrero/pi-suggest/src/extension.ts";
 import registerTuicr from "@aldoborrero/pi-tuicr/src/extension.ts";
@@ -48,7 +47,6 @@ const MEMBERS: Factory[] = [
 	registerLoop,
 	registerNotify,
 	registerAskUserQuestion,
-	registerPhoenix,
 	registerSandbox,
 	registerSuggest,
 	registerTuicr,
@@ -65,11 +63,6 @@ export default function (pi: ExtensionAPI): void {
 	// guard is the only switch that takes effect. Default to the in-process
 	// runner; export PI_SUBAGENT_HERDR=auto before starting pi to opt back in.
 	process.env.PI_SUBAGENT_HERDR ??= "off";
-
-	// Opt-out default: tracing is a networked side effect, so this
-	// kit ships it disabled. `??=` preserves any value the user already set
-	// (PI_PHOENIX_ENABLE=true to opt in).
-	process.env.PI_PHOENIX_ENABLE ??= "false";
 
 	once(pi, "pi-agent-kit", () => {
 		for (const register of MEMBERS) {

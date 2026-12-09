@@ -2,14 +2,15 @@
  * pi-natives Extension
  *
  * Rust-accelerated tools for Pi via @oh-my-pi/pi-natives (MIT, N-API):
- *   - grep:     ripgrep-engine content search (replaces the JS built-in)
  *   - ast_grep: structural code search — native pattern mode, CLI fallback
  *               for rule/inspect modes (preserves the pi-ast-grep contract)
  *   - pdf:      PDF → Markdown extraction with OCR page classification
  *
- * All tools degrade gracefully when the native addon is unavailable: grep
- * falls back to a JS implementation, ast_grep falls back to the ast-grep
- * CLI, and pdf is skipped entirely.
+ * Both tools degrade gracefully when the native addon is unavailable:
+ * ast_grep falls back to the ast-grep CLI, and pdf is skipped entirely.
+ *
+ * Content search is Pi's built-in `grep` (ripgrep); this package does not
+ * replace it.
  */
 
 import { Type } from "@sinclair/typebox";
@@ -29,103 +30,6 @@ import {
 
 const natives = await loadNatives();
 const nativesLoadError = natives ? null : getLoadError();
-
-// ---------------------------------------------------------------------------
-// grep
-// ---------------------------------------------------------------------------
-
-type GrepOutputMode = "content" | "filesWithMatches" | "count";
-
-interface GrepParams {
-  pattern: string;
-  path?: string;
-  glob?: string;
-  type?: string;
-  ignore_case?: boolean;
-  multiline?: boolean;
-  mode?: GrepOutputMode;
-  context?: number;
-  limit?: number;
-}
-
-/** JS fallback grep: recursive walk, skips node_modules/.git, respects .gitignore minimally. */
-export async function fallbackGrep(
-  pattern: string,
-  root: string,
-  globSuffix?: string,
-  ignoreCase = false,
-): Promise<Array<{ path: string; line: number; text: string }>> {
-  const { readdir, stat, readFile } = await import("node:fs/promises");
-  const pathMod = await import("node:path");
-  const regex = new RegExp(pattern, ignoreCase ? "i" : "");
-  const results: Array<{ path: string; line: number; text: string }> = [];
-  const SKIP = new Set(["node_modules", ".git", ".direnv", "dist", "target"]);
-  const suffix = globSuffix?.replace(/^\*\*/, "").replace(/^\*\./, ".").replace(/^\*./, ".");
-
-  async function walk(dir: string): Promise<void> {
-    let entries;
-    try {
-      entries = await readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (SKIP.has(entry.name)) continue;
-      const full = pathMod.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(full);
-        continue;
-      }
-      if (suffix && !entry.name.endsWith(suffix)) continue;
-      let content: string;
-      try {
-        const s = await stat(full);
-        if (s.size > 2_000_000) continue;
-        content = await readFile(full, "utf-8");
-      } catch {
-        continue;
-      }
-      const lines = content.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        if (regex.test(lines[i]!)) {
-          results.push({ path: pathMod.relative(root, full), line: i + 1, text: lines[i]! });
-          if (results.length >= 500) return;
-        }
-      }
-    }
-  }
-
-  await walk(root);
-  return results;
-}
-
-function formatGrepOutput(
-  matches: Array<{ path: string; lineNumber: number; line: string; contextBefore?: Array<{ text: string }>; contextAfter?: Array<{ text: string }> }>,
-  totalMatches: number,
-  filesSearched: number,
-): string {
-  if (matches.length === 0) return "No matches found.";
-  const byFile = new Map<string, typeof matches>();
-  for (const m of matches) {
-    const list = byFile.get(m.path) ?? [];
-    list.push(m);
-    byFile.set(m.path, list);
-  }
-  let out = `Found ${totalMatches} match(es) in ${byFile.size} file(s) (${filesSearched} searched):\n`;
-  for (const [file, fileMatches] of byFile) {
-    out += `\n### ${file}\n`;
-    for (const m of fileMatches) {
-      for (const c of m.contextBefore ?? []) out += ` ${c.text}\n`;
-      out += `${m.lineNumber}: ${m.line}\n`;
-      for (const c of m.contextAfter ?? []) out += ` ${c.text}\n`;
-    }
-  }
-  return out;
-}
-
-const GREP_DESCRIPTION = natives
-  ? "Search file contents using the native ripgrep engine (Rust). Respects .gitignore. Regex pattern, optional glob/type filters, output modes content/filesWithMatches/count, and context lines."
-  : "Search file contents (JavaScript fallback — native addon unavailable). Regex pattern with recursive walk; skips node_modules/.git.";
 
 // ---------------------------------------------------------------------------
 // pdf
@@ -170,128 +74,6 @@ export function mapAstFindMatch(m: import("@oh-my-pi/pi-natives").AstFindMatch):
 export default function nativesExtension(pi: import("@earendil-works/pi-coding-agent").ExtensionAPI): void {
   once(pi, "pi-natives", () => {
     // -----------------------------------------------------------------
-    // grep
-    // -----------------------------------------------------------------
-    pi.registerTool({
-      name: "grep",
-      description: GREP_DESCRIPTION,
-      promptSnippet: "Search file contents with the native ripgrep engine (Rust).",
-      promptGuidelines: [
-        "Use grep for plain text, comments, config values, or non-code files",
-        "Prefer ast_grep for code structures (functions, classes, imports)",
-        "Respects .gitignore by default; use ignore_case for case-insensitive matches",
-      ],
-      parameters: Type.Object({
-        pattern: Type.String({ description: "Regex pattern to search for" }),
-        path: Type.Optional(
-          Type.String({ description: "Directory or file to search (default: cwd)" }),
-        ),
-        glob: Type.Optional(
-          Type.String({ description: 'Glob filter for file paths (e.g. "*.ts")' }),
-        ),
-        type: Type.Optional(
-          Type.String({ description: 'Filter by file type (e.g. "js", "py", "rust")' }),
-        ),
-        ignore_case: Type.Optional(
-          Type.Boolean({ description: "Case-insensitive search (default: false)" }),
-        ),
-        multiline: Type.Optional(
-          Type.Boolean({ description: "Enable multiline matching (default: false)" }),
-        ),
-        mode: Type.Optional(
-          Type.Union(
-            [
-              Type.Literal("content"),
-              Type.Literal("filesWithMatches"),
-              Type.Literal("count"),
-            ],
-            { description: "Output mode (default: content)" },
-          ),
-        ),
-        context: Type.Optional(
-          Type.Number({ description: "Lines of context before/after each match" }),
-        ),
-        limit: Type.Optional(
-          Type.Number({ description: "Maximum number of matches to return (default: 200)" }),
-        ),
-      }),
-      async execute(_toolCallId, params, _signal, onUpdate, ctx) {
-        const p = params as GrepParams;
-        const root = p.path ?? ctx.cwd;
-        if (!root) {
-          return {
-            content: [{ type: "text", text: "Error: no path and no cwd available." }],
-            isError: true,
-          };
-        }
-
-        onUpdate?.({ content: [{ type: "text", text: `Searching for: ${p.pattern}` }] });
-
-        if (natives) {
-          try {
-            const res = await natives.grep({
-              pattern: p.pattern,
-              path: root,
-              glob: p.glob,
-              type: p.type,
-              ignoreCase: p.ignore_case,
-              multiline: p.multiline,
-              mode: p.mode as never,
-              context: p.context,
-              maxCount: p.limit ?? 200,
-            });
-            if (p.mode === "filesWithMatches" || p.mode === "count") {
-              const lines = res.matches
-                .map((m) => `${m.path}${m.matchCount != null ? `: ${m.matchCount}` : ""}`)
-                .join("\n");
-              return {
-                content: [{ type: "text", text: lines || "No matches found." }],
-                details: {
-                  mode: p.mode,
-                  totalMatches: res.totalMatches,
-                  filesWithMatches: res.filesWithMatches,
-                  filesSearched: res.filesSearched,
-                },
-              };
-            }
-            return {
-              content: [{ type: "text", text: formatGrepOutput(res.matches as never, res.totalMatches, res.filesSearched) }],
-              details: {
-                mode: "content",
-                totalMatches: res.totalMatches,
-                filesSearched: res.filesSearched,
-                truncated: (p.limit ?? 200) < res.totalMatches,
-              },
-            };
-          } catch {
-            // Native backend failed unexpectedly — fall through to JS fallback.
-            // (Transient native errors surface as fallback results, not crashes;
-            // the module-level load error is unaffected.)
-          }
-        }
-
-        // JS fallback (content mode only)
-        try {
-          const hits = await fallbackGrep(p.pattern, root, p.glob, p.ignore_case);
-          return {
-            content: [{
-              type: "text",
-              text: hits.length === 0
-                ? "No matches found."
-                : hits.map((h) => `${h.path}:${h.line}: ${h.text}`).join("\n"),
-            }],
-            details: { mode: "content", totalMatches: hits.length, fallback: true },
-          };
-        } catch (error) {
-          return {
-            content: [{ type: "text", text: `grep failed: ${error instanceof Error ? error.message : String(error)}` }],
-            isError: true,
-          };
-        }
-      },
-    });
-
-    // -----------------------------------------------------------------
     // ast_grep
     // -----------------------------------------------------------------
     pi.registerTool({
@@ -301,8 +83,8 @@ export default function nativesExtension(pi: import("@earendil-works/pi-coding-a
       promptSnippet:
         "Search code by structure (AST patterns). Prefer over grep for finding functions, classes, imports, and code patterns.",
       promptGuidelines: [
-        "Prefer ast_grep over grep when searching for code structures (functions, classes, imports, type definitions, API calls)",
-        "Use grep instead for plain text, comments, config values, or non-code files",
+        "Prefer ast_grep over plain-text search when searching for code structures (functions, classes, imports, type definitions, API calls)",
+        "Use grep (when enabled) or rg through bash for plain text, comments, config values, or non-code files",
         "Start with pattern mode for simple searches (e.g. pattern: 'async function $NAME($$$) { $$$ }'). Only use rule mode when you need relational logic (has/inside/precedes/follows)",
         "If unsure about tree-sitter node kinds for rule mode, use inspect mode first to discover the correct kind names",
         "Always include stopBy: end in has/inside rules to search the full subtree",
@@ -531,7 +313,7 @@ export default function nativesExtension(pi: import("@earendil-works/pi-coding-a
         // Surface the real cause — optional deps pruned, unsupported platform,
         // or incompatible runtime are the usual suspects.
         ctx.ui.notify(
-          `pi-natives: native addon not loaded${reason}. Tools use fallbacks (grep JS, ast_grep CLI, no pdf). ` +
+          `pi-natives: native addon not loaded${reason}. Tools use fallbacks (ast_grep CLI, no pdf). ` +
             `Fix: reinstall with optional dependencies enabled (bun install).`,
           "warning",
         );
