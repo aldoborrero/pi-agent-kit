@@ -19,9 +19,10 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "tuicr",
 		label: "tuicr",
-		description: "Launch code review. Get feedback from the User.",
+		description:
+			"Launch an interactive code review that takes over the user's terminal. Only when the user asks for one.",
 		promptGuidelines: [
-			"Use tuicr after completing implementation work so the user can review changes interactively",
+			"Use tuicr only when the user asks to review changes; never launch it on your own after finishing work",
 			"The user's exported review instructions are returned as the tool result",
 		],
 		parameters: Type.Object({
