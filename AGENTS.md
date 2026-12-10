@@ -283,8 +283,8 @@ user sends prompt
     │   └──────────────────┘
     └─► agent_end
 
-/new or /resume  → session_before_switch → session_switch
-/fork            → session_before_fork → session_fork
+/new or /resume  → session_before_switch → session_start (reason: "new" | "resume")
+/fork            → session_before_fork → session_start (reason: "fork")
 /compact         → session_before_compact → session_compact
 /tree            → session_before_tree → session_tree
 /model or Ctrl+P → model_select
