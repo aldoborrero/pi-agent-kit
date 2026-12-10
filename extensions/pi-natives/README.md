@@ -8,15 +8,15 @@ native core from the oh-my-pi fork.
 
 | Tool | Backend | Description |
 |------|---------|-------------|
-| `grep` | Native ripgrep engine (Rust) | Content search with `.gitignore` respect, glob/type filters, output modes (`content`, `filesWithMatches`, `count`), and context lines. Replaces the JS built-in |
 | `ast_grep` | Native pattern mode + CLI fallback | Structural code search. Pattern mode runs in-process (Rust); `rule` (YAML composite rules) and `inspect` (AST dump) modes use the `ast-grep` CLI, preserving the full contract of the retired `pi-ast-grep` extension |
 | `pdf` | Native (Rust) | Extract PDF text as Markdown, with per-page OCR-needs classification |
 
 ## Graceful degradation
 
-- Native addon missing (unsupported platform)? `grep` falls back to a simple
-  JS implementation, `ast_grep` falls back entirely to the CLI, and the `pdf`
-  tool is not registered.
+- Native addon missing (unsupported platform)? `ast_grep` falls back entirely
+  to the CLI, and the `pdf` tool is not registered.
+- Content search is Pi's built-in `grep` (ripgrep). It is off by default:
+  enable it with `"defaultTools": ["+grep"]` in `settings.json`.
 - The `rule`/`inspect` modes require the
   [ast-grep CLI](https://ast-grep.github.io) regardless of native availability.
 

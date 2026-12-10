@@ -51,8 +51,7 @@
     "@juicesharp/rpiv-ask-user-question": "2.12.0",
     "@xynogen/pix-themes": "*",
     "pi-btw": "^0.8.0",
-    "pi-phoenix": "^0.1.3",
-    "pi-rewind-hook": "github:nicobailon/pi-rewind-hook#853eb2159c5d7e0b6e061a44e099607a36a87b46",
+    "pi-rewind-hook": "1.8.9",
     "pi-web-access": "0.35.0",
     "typebox": "*"
   },

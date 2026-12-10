@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 16 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`@bacnh85/pi-subagent`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), side conversations (`pi-btw`), and tracing (`pi-phoenix`).
+pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 16 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`@bacnh85/pi-subagent`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), and side conversations (`pi-btw`).
 
 ## Directory Structure
 
@@ -56,10 +56,6 @@ direnv allow
 | `SEARXNG_BASE_URL` | pi-web-access | Base URL for a SearXNG instance with JSON enabled |
 | `PI_SUGGEST_MODEL` | pi-suggest | Override the next-prompt suggestion model |
 | `PI_UNTIL_MAX_ITERATIONS` | pi-until | Cap iterations for the `/until` loop |
-| `PI_PHOENIX_ENABLE` | pi-phoenix | Opt-in tracing — off by default in this kit; `true` to enable |
-| `PHOENIX_COLLECTOR_ENDPOINT` | pi-phoenix | Phoenix server URL (default `http://localhost:6006`) |
-| `PHOENIX_API_KEY` | pi-phoenix | API key for Phoenix Cloud |
-| `PI_PHOENIX_PROJECT` | pi-phoenix | Project name (defaults to repo/cwd basename) |
 
 ## Extensions Quick Reference
 
@@ -92,7 +88,6 @@ direnv allow
 | `web_search` | pi-web-access | Web search across configured providers; schema differs from the retired local tool |
 | `fetch_content` | pi-web-access | Extract pages, PDFs, repositories, and videos |
 | `ast_grep` | pi-natives | Structural code search via AST patterns — native pattern mode (Rust), CLI fallback for rule/inspect |
-| `grep` | pi-natives | Content search via native ripgrep engine — replaces the JS built-in |
 | `pdf` | pi-natives | Extract local PDFs as Markdown (native Rust, OCR page classification) |
 | `subagent` | @bacnh85/pi-subagent | Delegate tasks to specialized agents (single, parallel, chain) |
 | `ask_user_question` | @juicesharp/rpiv-ask-user-question | Structured questions with multi-select, previews, and notes |
@@ -112,7 +107,6 @@ direnv allow
 | pi-suggest | Ghost-text next-prompt suggestions after each agent turn |
 | pi-footer | Rich adaptive status bar (git branch, context usage, cost); registers a `footer-two-line` flag |
 | pi-themes | Ships the `lavender` theme (`extensions/pi-themes/themes`) |
-| pi-phoenix | OpenTelemetry tracing to Arize Phoenix — off by default (`PI_PHOENIX_ENABLE=true` to enable) |
 | pi-common | Shared UI helpers (`createUiColors`, color utilities) consumed by other extensions |
 
 ### External (npm)
@@ -128,9 +122,8 @@ workspace when the upstream replacements were adopted; do not re-add them alongs
 | `@juicesharp/rpiv-ask-user-question` | Structured questions; loaded through the aggregator |
 | `pi-web-access` | Search and extraction; loaded through the aggregator |
 | `pi-btw` | Parallel side conversations via `/btw` in a real sub-session; loaded through the aggregator |
-| `pi-phoenix` | Phoenix tracing; loaded through the aggregator |
 | `@bacnh85/pi-notify` | Native notifications; loaded through the aggregator |
-| `pi-rewind-hook` | File-state rewind points per prompt and assistant turn, restorable from `/fork` and `/tree`; loaded via the pi-agent-kit aggregator. Pinned to the upstream commit that binds each snapshot to its own prompt (nicobailon/pi-rewind-hook#19) until a release includes it |
+| `pi-rewind-hook` | File-state rewind points per prompt and assistant turn, restorable from `/fork` and `/tree`; loaded via the pi-agent-kit aggregator |
 
 ## Key Conventions
 
@@ -258,7 +251,7 @@ Entries in `pi.extensions` are resolved as **relative paths from the package roo
   "pi": {
     "extensions": [
       "extensions/my-ext",
-      "node_modules/pi-lsp-extension"
+      "node_modules/@bacnh85/pi-subagent/extensions/index.ts"
     ]
   }
 }
@@ -283,8 +276,8 @@ user sends prompt
     │   └──────────────────┘
     └─► agent_end
 
-/new or /resume  → session_before_switch → session_start (reason: "new" | "resume")
-/fork            → session_before_fork → session_start (reason: "fork")
+/new or /resume  → session_before_switch → session_shutdown → session_start (reason: "new" | "resume")
+/fork            → session_before_fork → session_shutdown → session_start (reason: "fork")
 /compact         → session_before_compact → session_compact
 /tree            → session_before_tree → session_tree
 /model or Ctrl+P → model_select
@@ -321,7 +314,7 @@ fs.watch(join(cwd, ".envrc"), () => scheduleReload());
 ### 2. Replace Tools Deliberately — and Preserve the Contract
 
 Hooking events beats replacing tools when you only need side effects. When you DO replace a
-built-in (`pi-edit` replaces `edit` and, under the opt-in hashline gate, `read`; `pi-sandbox` wraps `bash`; `pi-natives` replaces `grep`),
+built-in (`pi-edit` replaces `edit` and, under the opt-in hashline gate, `read`; `pi-sandbox` wraps `bash`),
 it is a deliberate product decision — do it so the model cannot tell the difference:
 
 - Keep the parameter contract identical (same schema, same semantics)

@@ -24,10 +24,16 @@ pi install ./agent-kit
 
 Restart Pi afterwards. The aggregator (`pi-agent-kit`) activates every local extension plus the pinned external packages listed below — you don't need to install any of them separately.
 
+Content search uses Pi's built-in `grep`, which is off by default. Enable it in `~/.pi/agent/settings.json`:
+
+```json
+{ "defaultTools": ["+grep"] }
+```
+
 ## What you get
 
-- **21 extensions** loaded through the aggregator: 14 maintained here + 7 curated external packages (side conversations, long-term memory, web access, notifications, tracing, structured questions, rewind points)
-- **Rust-native under the hood**: the `bash` tool runs on an embedded brush-core shell session by default (persistent state, ~15–38× less spawn overhead, opt-out in settings), `grep`/`ast_grep`/`pdf` are native, token counts are exact per model family (Claude, Qwen, GLM, DeepSeek — beyond tiktoken), and mic capture needs no external binaries. Integration ledger: [docs/natives-shortlist.md](docs/natives-shortlist.md)
+- **18 extensions** loaded through the aggregator: 13 maintained here + 5 curated external packages (side conversations, web access, notifications, structured questions, rewind points)
+- **Rust-native under the hood**: the `bash` tool runs on an embedded brush-core shell session by default (persistent state, ~15–38× less spawn overhead, opt-out in settings), `ast_grep`/`pdf` are native, token counts are exact per model family (Claude, Qwen, GLM, DeepSeek — beyond tiktoken), and mic capture needs no external binaries. Integration ledger: [docs/natives-shortlist.md](docs/natives-shortlist.md)
 - **2 extensions** loaded from their own entries: [`@bacnh85/pi-subagent`](https://www.npmjs.com/package/@bacnh85/pi-subagent) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
 - **6 agents** (`agents/`): explore, plan, build, review, debug, brainstorm — lean markdown system prompts that inherit the session model
 - **5 prompt templates** (`prompts/`): brainstorm, debug, explore, full-cycle, review — loaded as slash commands
@@ -60,7 +66,7 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 
 | Extension | Source | Description |
 |-----------|--------|-------------|
-| [`pi-natives`](extensions/pi-natives) | Mine | Rust-accelerated tools via `@oh-my-pi/pi-natives` — native `grep` (ripgrep engine), `ast_grep` (pattern mode + CLI fallback), `pdf`; exports the shared loader, the native bash backend, and the `scheme://` VFS registry for other extensions |
+| [`pi-natives`](extensions/pi-natives) | Mine | Rust-accelerated tools via `@oh-my-pi/pi-natives` — `ast_grep` (pattern mode + CLI fallback), `pdf`; exports the shared loader, the native bash backend, and the `scheme://` VFS registry for other extensions |
 | [`pi-edit`](extensions/pi-edit) | Mine | Enhanced `edit` tool — single, batch (`multi`), and Codex-style patch modes; AST semantic rewrites, native edit engine, and an opt-in `hashline` line-anchored mode |
 | [`pi-diff`](extensions/pi-diff) | Mine | Structured diff rendering |
 | [`pi-tuicr`](extensions/pi-tuicr) | Mine | Interactive code review launcher |
@@ -102,7 +108,6 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 | [`pi-direnv`](extensions/pi-direnv) | Mine | Auto-load direnv environment variables |
 | [`pi-codex`](extensions/pi-codex) | Mine | OpenAI Codex integration — review and rescue tasks |
 | [`@bacnh85/pi-notify`](https://github.com/bacnh85/pi-extensions/tree/main/pi-notify) | External | Desktop notifications for completion, errors, and questions |
-| [`pi-phoenix`](https://github.com/philipbjorge/pi-phoenix) | External | OpenTelemetry tracing to Arize Phoenix |
 
 ### Input & Voice
 
@@ -139,9 +144,6 @@ direnv allow
 | `PI_SUGGEST_MODEL` | pi-suggest | Mine | Override the next-prompt suggestion model |
 | `PI_UNTIL_MAX_ITERATIONS` | pi-until | Mine | Cap iterations for the `/until` loop |
 | `PI_SHELL_NATIVE` | pi-sandbox | Mine | Force the bash backend on/off (`1`/`0`) — otherwise `nativeShell.enabled` settings key or default-on |
-| `PI_PHOENIX_ENABLE` | pi-phoenix | External | Opt-in tracing — off by default; `true` to enable |
-
-> Phoenix tracing is disabled by default in this kit.
 
 Migrating from older versions (renamed tools, notification requirements on Linux/Nix)? See the [migration notes](docs/plugin-migration.md).
 

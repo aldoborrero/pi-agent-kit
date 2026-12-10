@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { grep as nativeGrep, astGrep as nativeAstGrep, pdfToMarkdown } from "@oh-my-pi/pi-natives";
-import { fallbackGrep, mapAstFindMatch, writeRuleToTempFile, cleanupTempFile } from "./extension.ts";
+import { astGrep as nativeAstGrep, pdfToMarkdown } from "@oh-my-pi/pi-natives";
+import { mapAstFindMatch, writeRuleToTempFile, cleanupTempFile } from "./extension.ts";
 import { runAstGrepRaw } from "./ast-cli.ts";
 
 const fixtureDir = mkdtempSync(join(tmpdir(), "pi-natives-test-"));
@@ -30,32 +30,6 @@ const MINIMAL_PDF = Buffer.from(
 );
 const pdfPath = join(fixtureDir, "sample.pdf");
 writeFileSync(pdfPath, MINIMAL_PDF);
-
-describe("pi-natives: grep", () => {
-  test("native grep finds pattern with glob filtering", async () => {
-    const res = await nativeGrep({ pattern: "abortActiveSession", path: fixtureDir, glob: "*.ts" });
-    expect(res.totalMatches).toBe(1);
-    expect(res.matches.every((m) => m.path.endsWith(".ts"))).toBeTrue();
-  });
-
-  test("native grep filesWithMatches mode", async () => {
-    const res = await nativeGrep({ pattern: "abortActiveSession", path: fixtureDir, mode: "filesWithMatches" });
-    expect(res.filesWithMatches).toBe(2); // sample.ts + ignored.log (no glob filter)
-    const withGlob = await nativeGrep({ pattern: "abortActiveSession", path: fixtureDir, glob: "*.ts", mode: "filesWithMatches" });
-    expect(withGlob.filesWithMatches).toBe(1);
-  });
-
-  test("fallbackGrep skips node_modules-like dirs and honors glob suffix", async () => {
-    const hits = await fallbackGrep("abortActiveSession", fixtureDir, "*.ts");
-    expect(hits.length).toBe(1);
-    expect(hits[0]!.text).toContain("export function abortActiveSession");
-  });
-
-  test("fallbackGrep respects ignoreCase", async () => {
-    const hits = await fallbackGrep("ABORTACTIVE", fixtureDir, undefined, true);
-    expect(hits.length).toBeGreaterThan(0);
-  });
-});
 
 describe("pi-natives: ast_grep", () => {
   test("native astGrep pattern mode finds function", async () => {
