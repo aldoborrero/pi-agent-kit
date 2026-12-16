@@ -33,7 +33,6 @@
   },
   "dependencies": {
     "@aldoborrero/pi-natives": "*",
-    "@aldoborrero/pi-codex": "*",
     "@aldoborrero/pi-common": "*",
     "@aldoborrero/pi-context": "*",
     "@aldoborrero/pi-diff": "*",

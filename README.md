@@ -7,9 +7,11 @@
 
 </div>
 
-A toolkit of **extensions, themes, agents, and prompt templates** for the [Pi coding agent](https://github.com/badlogic/pi-mono). It ships as a Bun workspace of 16 local `pi-*` packages — code intelligence, safety, session context, automation, voice, and UI — wired together by a single aggregator package, so **one install gets you everything**.
+A toolkit of **extensions, themes, agents, and prompt templates** for the [Pi coding agent](https://github.com/badlogic/pi-mono). It ships as a Bun workspace of 15 local `pi-*` packages — code intelligence, safety, session context, automation, voice, and UI — wired together by a single aggregator package, so **one install gets you everything**.
 
 ## Installation
+
+Use Pi 1.10.0 or newer. The Codex provider requires Node.js 22.19+ when running under Node.
 
 ```bash
 # From a git repository
@@ -32,9 +34,9 @@ Content search uses Pi's built-in `grep`, which is off by default. Enable it in 
 
 ## What you get
 
-- **18 extensions** loaded through the aggregator: 13 maintained here + 5 curated external packages (side conversations, web access, notifications, structured questions, rewind points)
+- **17 extensions** loaded through the aggregator: 12 maintained here + 5 curated external packages (side conversations, web access, notifications, structured questions, rewind points)
 - **Rust-native under the hood**: the `bash` tool runs on an embedded brush-core shell session by default (persistent state, ~15–38× less spawn overhead, opt-out in settings), `ast_grep`/`pdf` are native, token counts are exact per model family (Claude, Qwen, GLM, DeepSeek — beyond tiktoken), and mic capture needs no external binaries. Integration ledger: [docs/natives-shortlist.md](docs/natives-shortlist.md)
-- **2 extensions** loaded from their own entries: [`@bacnh85/pi-subagent`](https://www.npmjs.com/package/@bacnh85/pi-subagent) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
+- **3 extensions** loaded from their own entries: [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) (OpenAI Codex provider), [`@bacnh85/pi-subagent`](https://www.npmjs.com/package/@bacnh85/pi-subagent) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
 - **6 agents** (`agents/`): explore, plan, build, review, debug, brainstorm — lean markdown system prompts that inherit the session model
 - **5 prompt templates** (`prompts/`): brainstorm, debug, explore, full-cycle, review — loaded as slash commands
 - **2 themes**: `lavender` (shipped by pi-themes) plus [`@xynogen/pix-themes`](https://www.npmjs.com/package/@xynogen/pix-themes)
@@ -106,7 +108,7 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 | Extension | Source | Description |
 |-----------|--------|-------------|
 | [`pi-direnv`](extensions/pi-direnv) | Mine | Auto-load direnv environment variables |
-| [`pi-codex`](extensions/pi-codex) | Mine | OpenAI Codex integration — review and rescue tasks |
+| [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) | External | `/codex-provider` settings and usage; `/persistent` for GPT-6.3 Astra |
 | [`@bacnh85/pi-notify`](https://github.com/bacnh85/pi-extensions/tree/main/pi-notify) | External | Desktop notifications for completion, errors, and questions |
 
 ### Input & Voice
@@ -129,6 +131,11 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 | [`pi-common`](extensions/pi-common) | Mine | Shared `createUiColors` and color utilities |
 
 ## Configuration
+
+### OpenAI Codex
+
+The provider uses Pi's existing OpenAI Codex login, not the Codex CLI. It replaces the old `/codex` command; CLI review and rescue jobs are no longer included. Select `openai-codex/gpt-6.3-astra` and use `/persistent on` or `/persistent off`. Persistent mode is opt-in, requires Pi to stay running, and can use substantially more quota. Check `/codex-provider usage` to monitor consumption.
+
 
 Most integrations work out of the box; API-backed ones need keys. Copy `.envrc.local-template` to `.envrc.local` and fill in what you use:
 

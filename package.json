@@ -25,16 +25,16 @@
     "url": "https://github.com/aldoborrero/pi-agent-kit.git"
   },
   "dependencies": {
-    "codex-plugin-cc": "github:openai/codex-plugin-cc",
+    "@howaboua/pi-codex-provider": "0.1.3",
     "@aldoborrero/pi-common": "*",
     "@bacnh85/pi-subagent": "^0.23.2",
     "@quintinshaw/pi-dynamic-workflows": "^3.13.1"
   },
   "devDependencies": {
-    "@earendil-works/pi-agent-core": "^1.8.0",
-    "@earendil-works/pi-ai": "^1.8.0",
-    "@earendil-works/pi-coding-agent": "^1.8.0",
-    "@earendil-works/pi-tui": "^1.8.0"
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "*",
@@ -56,6 +56,7 @@
     ],
     "extensions": [
       "extensions/pi-agent-kit",
+      "node_modules/@howaboua/pi-codex-provider/dist/index.js",
       "node_modules/@bacnh85/pi-subagent/extensions/index.ts",
       "node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts"
     ]

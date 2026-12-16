@@ -2,14 +2,14 @@
 
 ## Project Overview
 
-pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 16 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`@bacnh85/pi-subagent`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), and side conversations (`pi-btw`).
+pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 15 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`@bacnh85/pi-subagent`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), and side conversations (`pi-btw`).
 
 ## Directory Structure
 
 ```
 agent-kit/
 ├── agents/           # Agent definitions (explore, plan, build, review, debug, brainstorm)
-├── extensions/       # 16 TypeScript packages, each an @aldoborrero/pi-* workspace package
+├── extensions/       # 15 TypeScript packages, each an @aldoborrero/pi-* workspace package
 │   ├── pi-agent-kit/ # Aggregator — imports every member extension + pi-rewind-hook
 │   ├── pi-natives/   # Rust-accelerated tools + shared native loader (@oh-my-pi/pi-natives)
 │   ├── pi-common/    # Shared helpers (createUiColors, etc.) — no _shared/ dir exists
@@ -22,12 +22,13 @@ agent-kit/
 └── .worktrees/       # gitignored — git worktrees for parallel work (see Workflow)
 ```
 
-Root `package.json` lists three entries in `pi.extensions`: `extensions/pi-agent-kit` and the
+Root `package.json` lists four entries in `pi.extensions`: `extensions/pi-agent-kit`,
+`node_modules/@howaboua/pi-codex-provider/dist/index.js`, and the
 extension entries shipped by `@bacnh85/pi-subagent`
 (`node_modules/@bacnh85/pi-subagent/extensions/index.ts`) and `@quintinshaw/pi-dynamic-workflows`
 (`node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts`). The aggregator
 (`extensions/pi-agent-kit/src/extension.ts`) imports each active member extension's factory (including the external question, web, and notification factories) and
-calls it against the same Pi host. The two external packages load from their own entries and
+calls it against the same Pi host. The three external packages load from their own entries and
 register their tools and commands themselves; the workflow engine's package exports do not
 expose its entry for import at all, and root `pi.skills` exposes its two skills.
 
@@ -71,7 +72,7 @@ direnv allow
 | `/sandbox [on\|off]` | pi-sandbox | Toggle OS-level bash sandboxing or show status |
 | `/context` | pi-context | Show loaded context overview (tokens, extensions, cost) |
 | `/btw <question>` | pi-btw | Parallel side conversation in a real sub-session with tool access (`/side` alias; `/btw:new`, `/btw:tangent`, `/btw:ask`, `/btw:clear`, `/btw:model`, `/btw:inject`, `/btw:summarize`) |
-| `/codex [setup\|review\|adversarial-review\|rescue\|status\|result\|cancel]` | pi-codex | OpenAI Codex integration |
+| `/codex-provider`, `/persistent [on\|off]` | @howaboua/pi-codex-provider | Codex provider settings and opt-in Astra Persistent mode, not Codex CLI jobs |
 | `/direnv` | pi-direnv | Reload direnv environment variables |
 | `--no-notify` (CLI flag) | @bacnh85/pi-notify | Disable notifications; configure events/sound via the `notify` settings object (no `/notify` toggle) |
 | `/subagent`, `/agent` | @bacnh85/pi-subagent | Configure model roles, list agents and inspect delegated runs |
@@ -155,7 +156,7 @@ loader other extensions consume. Rules that keep this sane:
 - Use event hooks (`session_start`, `tool_result`, etc.) for side effects
 - Each extension has its own directory with a `README.md` and `package.json`
 - **If an extension directory has multiple `.ts` files** (including `.d.ts` shims), the `package.json` must point `pi.extensions` at the entry file. Without this, pi scans the directory and tries to load every `.ts` file as an extension.
-- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@bacnh85/pi-subagent` and `@quintinshaw/pi-dynamic-workflows` entries.
+- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@howaboua/pi-codex-provider`, `@bacnh85/pi-subagent` and `@quintinshaw/pi-dynamic-workflows` entries.
 
 ### Idempotency (`once.ts`)
 
