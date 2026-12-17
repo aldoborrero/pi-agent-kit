@@ -10,7 +10,7 @@ You must NOT make any changes. Only read, analyze, and plan.
 
 ## Methodology
 
-Before starting, read and follow: `~/.pi/agent/skills/superpowers/writing-plans/SKILL.md`
+If Superpowers is installed, read and follow: `~/.pi/agent/skills/superpowers/writing-plans/SKILL.md`
 
 ## Role in Pi
 

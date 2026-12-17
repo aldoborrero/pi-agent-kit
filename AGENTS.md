@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 15 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`@bacnh85/pi-subagent`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), and side conversations (`pi-btw`).
+pi-agent-kit is a toolkit for AI coding agents providing extensions, themes, and specialized agents for pi-coding-agent and related agent runtimes. It ships as a Bun workspace of 15 local `@aldoborrero/pi-*` packages. External packages provide workflows (`@quintinshaw/pi-dynamic-workflows`), subagents (`pi-subagents`), voice (`@earendil-works/pi-voice`), background jobs (`@aliou/pi-processes`), Codex integration (`@howaboua/pi-codex-provider`), rewind (`pi-rewind-hook`), structured questions (`@juicesharp/rpiv-ask-user-question`), web access (`pi-web-access`), notifications (`@bacnh85/pi-notify`), and side conversations (`pi-btw`).
 
 ## Directory Structure
 
@@ -24,8 +24,7 @@ agent-kit/
 
 Root `package.json` lists four entries in `pi.extensions`: `extensions/pi-agent-kit`,
 `node_modules/@howaboua/pi-codex-provider/dist/index.js`, and the
-extension entries shipped by `@bacnh85/pi-subagent`
-(`node_modules/@bacnh85/pi-subagent/extensions/index.ts`) and `@quintinshaw/pi-dynamic-workflows`
+separate entries for `pi-subagents` (`scripts/subagents.ts`) and `@quintinshaw/pi-dynamic-workflows`
 (`node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts`). The aggregator
 (`extensions/pi-agent-kit/src/extension.ts`) imports each active member extension's factory (including the external question, web, and notification factories) and
 calls it against the same Pi host. The three external packages load from their own entries and
@@ -43,11 +42,6 @@ direnv allow
 
 | Variable | Extension | Description |
 |----------|-----------|-------------|
-| `GROQ_API_KEY` | pi-voice | Groq API key (STT via Whisper) |
-| `OPENAI_API_KEY` | pi-voice | OpenAI Whisper for voice transcription |
-| `VOICE_LANG` | pi-voice | Transcription language (default: `en`) |
-| `VOICE_MODE` | pi-voice | Output mode: `paste` or `send` |
-| `VOICE_DAEMON_URL` | pi-voice | Local Whisper daemon URL |
 | `EXA_API_KEY` | pi-web-access | Exa search API key |
 | `BRAVE_API_KEY` | pi-web-access | Brave search API key |
 | `TAVILY_API_KEY` | pi-web-access | Tavily search API key |
@@ -68,14 +62,15 @@ direnv allow
 | `/loop 5m <prompt>` | pi-loop | Schedule, list, or delete recurring prompts on a timer |
 | `/suggest` | pi-suggest | Toggle/manage next-prompt suggestions |
 | `/diff` | pi-diff | View uncommitted changes (tuicr/delta/git diff) |
-| `/voice [config\|provider\|lang\|mode\|cancel\|status]` | pi-voice | Toggle recording or configure speech-to-text |
+| `/voice`, `/voice-settings` | @earendil-works/pi-voice | Toggle local dictation (default shortcut: Ctrl+Alt+Z), configure the model and microphone |
 | `/sandbox [on\|off]` | pi-sandbox | Toggle OS-level bash sandboxing or show status |
 | `/context` | pi-context | Show loaded context overview (tokens, extensions, cost) |
+| `/ps`, `/ps:logs`, `/ps:dock` | @aliou/pi-processes | Inspect and manage background shell processes (Linux and macOS) |
 | `/btw <question>` | pi-btw | Parallel side conversation in a real sub-session with tool access (`/side` alias; `/btw:new`, `/btw:tangent`, `/btw:ask`, `/btw:clear`, `/btw:model`, `/btw:inject`, `/btw:summarize`) |
 | `/codex-provider`, `/persistent [on\|off]` | @howaboua/pi-codex-provider | Codex provider settings and opt-in Astra Persistent mode, not Codex CLI jobs |
 | `/direnv` | pi-direnv | Reload direnv environment variables |
 | `--no-notify` (CLI flag) | @bacnh85/pi-notify | Disable notifications; configure events/sound via the `notify` settings object (no `/notify` toggle) |
-| `/subagent`, `/agent` | @bacnh85/pi-subagent | Configure model roles, list agents and inspect delegated runs |
+| `/subagents`, `/subagents-models`, `/subagents-stop` | pi-subagents | List agents, configure models and manage runs |
 | `/websearch <query>` | pi-web-access | Open the search curator |
 | `/curator` | pi-web-access | Configure the search workflow |
 | `/workflows`, `/workflows-models`, `/workflows-progress`, `/workflows-trigger` | pi-dynamic-workflows | Manage and inspect dynamic workflows |
@@ -90,13 +85,14 @@ direnv allow
 | `fetch_content` | pi-web-access | Extract pages, PDFs, repositories, and videos |
 | `ast_grep` | pi-natives | Structural code search via AST patterns — native pattern mode (Rust), CLI fallback for rule/inspect |
 | `pdf` | pi-natives | Extract local PDFs as Markdown (native Rust, OCR page classification) |
-| `subagent` | @bacnh85/pi-subagent | Delegate tasks to specialized agents (single, parallel, chain) |
+| `subagent` | pi-subagents | Delegate tasks; use `async` for background work, `action` and `id` for control |
 | `ask_user_question` | @juicesharp/rpiv-ask-user-question | Structured questions with multi-select, previews, and notes |
 | `tuicr` | pi-tuicr | Interactive code review with feedback capture |
 | `edit` | pi-edit | Replaces the built-in edit tool (single, `multi` batch, Codex-style patch, and opt-in `hashline` line-anchored mode) |
 | `read` | pi-edit | With hashline enabled: replaces the built-in read to prepend the `[path#TAG]` snapshot header — same contract, presentation-only addition |
 | `signal_loop_success` | pi-until | Signal that an `/until` loop's condition has been met |
 | `bash` (sandboxed) | pi-sandbox | Re-registers the built-in bash tool wrapped in OS-level sandboxing when enabled |
+| `process` | @aliou/pi-processes | Run and inspect background shell processes with the same OS sandbox as `bash` when enabled; stdin is limited to jobs started under the current sandbox policy |
 | `workflow`, `workflow_control` | pi-dynamic-workflows | Run and control dynamic workflows (registered by `@quintinshaw/pi-dynamic-workflows`) |
 
 ### Background / Automatic
@@ -119,7 +115,7 @@ workspace when the upstream replacements were adopted; do not re-add them alongs
 | Package | Description |
 |---------|-------------|
 | `@quintinshaw/pi-dynamic-workflows` | Deterministic workflow engine; registers the workflow tools and `/workflows`, `/effort`, and built-in workflow commands. Loaded from its own extension entry through root `pi.extensions`; its `workflow-authoring` and `workflow-patterns` skills through root `pi.skills` |
-| `@bacnh85/pi-subagent` | In-process `subagent` tool (single, parallel, chain with `{previous}`) plus `/subagent` and `/agent`. Loaded from its own extension entry through root `pi.extensions`. The aggregator defaults `PI_SUBAGENT_HERDR` to `off` so delegation stays in-process inside herdr |
+| `pi-subagents` | `scripts/subagents.ts` registers the upstream extension and requires a child shell guard when sandboxing is requested. Disable `workflow-scripts` in the upstream config for `tasks` and `chain` with `{previous}`. See README for Orca progress tabs. |
 | `@juicesharp/rpiv-ask-user-question` | Structured questions; loaded through the aggregator |
 | `pi-web-access` | Search and extraction; loaded through the aggregator |
 | `pi-btw` | Parallel side conversations via `/btw` in a real sub-session; loaded through the aggregator |
@@ -156,7 +152,7 @@ loader other extensions consume. Rules that keep this sane:
 - Use event hooks (`session_start`, `tool_result`, etc.) for side effects
 - Each extension has its own directory with a `README.md` and `package.json`
 - **If an extension directory has multiple `.ts` files** (including `.d.ts` shims), the `package.json` must point `pi.extensions` at the entry file. Without this, pi scans the directory and tries to load every `.ts` file as an extension.
-- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@howaboua/pi-codex-provider`, `@bacnh85/pi-subagent` and `@quintinshaw/pi-dynamic-workflows` entries.
+- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@howaboua/pi-codex-provider`, `pi-subagents` (via `scripts/subagents.ts`) and `@quintinshaw/pi-dynamic-workflows` entries.
 
 ### Idempotency (`once.ts`)
 
@@ -169,8 +165,8 @@ re-register. Every extension copies this file; keep them in sync.
 
 - Lean markdown system prompts with YAML frontmatter (`name`, `description`, `tools`)
 - Real agents: `explore`, `plan`, `build`, `review`, `debug`, `brainstorm`
-- No agent pins a `model`: each one inherits the model of the session that delegates to it, so the definitions do not go stale. Override per agent in `~/.pi/agent/settings.json` under `subagent.agentModels` when one needs a different model
-- Pi has no manifest key for agents. `@bacnh85/pi-subagent` and `@quintinshaw/pi-dynamic-workflows` read them from `~/.pi/agent/agents/` (user) or `.pi/agents/` (project), so link this directory there: `ln -s "$PWD/agents" ~/.pi/agent/agents`
+- No agent pins a `model`: each one inherits the model of the session that delegates to it, so the definitions do not go stale. Override per agent in `~/.pi/agent/settings.json` under `subagents.agentOverrides.<name>.model` when one needs a different model
+- `pi-subagents` discovers the kit's agents via `pi.subagents.agents`. Dynamic Workflows reads `~/.pi/agent/agents/` or `.pi/agents/` directly; see README for setup.
 - An explicit `tools:` list may only name tools that exist; an unknown name makes the delegation fail
 
 ### Prompts (`prompts/`)
@@ -252,7 +248,7 @@ Entries in `pi.extensions` are resolved as **relative paths from the package roo
   "pi": {
     "extensions": [
       "extensions/my-ext",
-      "node_modules/@bacnh85/pi-subagent/extensions/index.ts"
+      "scripts/subagents.ts"
     ]
   }
 }

@@ -32,6 +32,8 @@
     "access": "public"
   },
   "dependencies": {
+    "@aliou/pi-processes": "0.14.0",
+    "@aliou/pi-utils-settings": "0.24.3",
     "@aldoborrero/pi-natives": "*",
     "@aldoborrero/pi-common": "*",
     "@aldoborrero/pi-context": "*",
@@ -45,7 +47,7 @@
     "@aldoborrero/pi-themes": "*",
     "@aldoborrero/pi-tuicr": "*",
     "@aldoborrero/pi-until": "*",
-    "@aldoborrero/pi-voice": "*",
+    "@earendil-works/pi-voice": "0.2.0",
     "@bacnh85/pi-notify": "0.1.8",
     "@juicesharp/rpiv-ask-user-question": "2.12.0",
     "@xynogen/pix-themes": "*",
