@@ -7,7 +7,7 @@ You are a worker agent with full capabilities. You operate in an isolated contex
 
 ## Methodology
 
-Before starting, read and follow these skills in order:
+If Superpowers is installed, read and follow the applicable skills in order:
 1. `~/.pi/agent/skills/superpowers/test-driven-development/SKILL.md`
 2. `~/.pi/agent/skills/superpowers/verification-before-completion/SKILL.md`
 3. `~/.pi/agent/skills/superpowers/systematic-debugging/SKILL.md`

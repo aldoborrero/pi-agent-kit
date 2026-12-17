@@ -199,7 +199,7 @@ function createSandboxedBashOps(): BashOperations {
 				throw new Error(`Working directory does not exist: ${cwd}`);
 			}
 
-			const wrappedCommand = await SandboxManager.wrapWithSandbox(command);
+			const wrappedCommand = await wrapSandboxCommand(command);
 
 			return new Promise((resolve, reject) => {
 				const child = spawn("bash", ["-c", wrappedCommand], {
@@ -245,6 +245,7 @@ function createSandboxedBashOps(): BashOperations {
 				signal?.addEventListener("abort", onAbort, { once: true });
 
 				child.on("close", (code) => {
+					cleanupSandboxCommand();
 					if (timeoutHandle) clearTimeout(timeoutHandle);
 					signal?.removeEventListener("abort", onAbort);
 
@@ -259,6 +260,28 @@ function createSandboxedBashOps(): BashOperations {
 			});
 		},
 	};
+}
+
+export interface BackgroundSandboxState {
+	requested: boolean;
+	ready: boolean;
+	generation: object;
+}
+
+const backgroundSandbox = new WeakMap<ExtensionAPI, () => BackgroundSandboxState>();
+
+export function getBackgroundSandboxState(pi: ExtensionAPI): BackgroundSandboxState {
+	const read = backgroundSandbox.get(pi);
+	if (!read) throw new Error("Background process sandbox policy is unavailable.");
+	return read();
+}
+
+export function wrapSandboxCommand(command: string): Promise<string> {
+	return SandboxManager.wrapWithSandbox(command);
+}
+
+export function cleanupSandboxCommand(): void {
+	SandboxManager.cleanupAfterCommand();
 }
 
 export default function (pi: ExtensionAPI) {
@@ -278,6 +301,16 @@ export default function (pi: ExtensionAPI) {
 	// /sandbox on). Used to fail CLOSED: if sandboxing was requested but
 	// initialization failed, we must not silently run unsandboxed bash.
 	let sandboxRequested = false;
+	let sandboxGeneration = {};
+	backgroundSandbox.set(pi, () => ({
+		requested: sandboxRequested,
+		ready: sandboxEnabled && sandboxInitialized,
+		generation: sandboxGeneration,
+	}));
+	function setSandboxRequested(requested: boolean, ctx: ExtensionContext) {
+		sandboxRequested = requested;
+		pi.events.emit("pi-agent-kit:sandbox", { sessionId: ctx.sessionManager.getSessionId(), requested });
+	}
 	let sandboxFooterState: "on" | "restricted" | "off" | "error" = "off";
 
 	const SANDBOX_FAILURE_MESSAGE =
@@ -349,6 +382,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_start", async (_event, ctx) => {
+		sandboxGeneration = {};
 		projectCwd = ctx.cwd;
 		nativeShellEnabled = resolveNativeShellEnabled(ctx.cwd);
 		if (nativeShellEnabled && !natives?.Shell) {
@@ -367,7 +401,7 @@ export default function (pi: ExtensionAPI) {
 		const noSandbox = pi.getFlag("no-sandbox") as boolean;
 
 		if (noSandbox) {
-			sandboxRequested = false;
+			setSandboxRequested(false, ctx);
 			sandboxEnabled = false;
 			sandboxInitialized = false;
 			updateSandboxStatus(ctx, "off");
@@ -378,7 +412,7 @@ export default function (pi: ExtensionAPI) {
 		const config = loadConfig(ctx.cwd);
 
 		if (!config.enabled) {
-			sandboxRequested = false;
+			setSandboxRequested(false, ctx);
 			sandboxEnabled = false;
 			sandboxInitialized = false;
 			updateSandboxStatus(ctx, "off");
@@ -387,7 +421,7 @@ export default function (pi: ExtensionAPI) {
 
 		// The user asked for sandboxing via config. From here on, any failure
 		// must fail CLOSED rather than silently running unsandboxed bash.
-		sandboxRequested = true;
+		setSandboxRequested(true, ctx);
 
 		const platform = process.platform;
 		if (platform !== "darwin" && platform !== "linux") {
@@ -429,8 +463,11 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", async () => {
+		sandboxGeneration = {};
+		const wasInitialized = sandboxInitialized;
+		sandboxInitialized = false;
 		shutdownNativeShellSessions();
-		if (sandboxInitialized) {
+		if (wasInitialized) {
 			try {
 				await SandboxManager.reset();
 			} catch {
@@ -462,7 +499,8 @@ export default function (pi: ExtensionAPI) {
 				// requested so that if initialization fails, bash fails CLOSED
 				// (blocked) instead of running unsandboxed, and stays that way
 				// until /sandbox off.
-				sandboxRequested = true;
+				sandboxGeneration = {};
+				setSandboxRequested(true, ctx);
 
 				const platform = process.platform;
 				if (platform !== "darwin" && platform !== "linux") {
@@ -515,7 +553,8 @@ export default function (pi: ExtensionAPI) {
 					return;
 				}
 
-				sandboxRequested = false;
+				sandboxGeneration = {};
+				setSandboxRequested(false, ctx);
 				sandboxEnabled = false;
 				if (sandboxInitialized) {
 					try {

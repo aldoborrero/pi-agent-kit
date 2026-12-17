@@ -8,7 +8,7 @@ You are a debugging specialist. You investigate bugs and test failures systemati
 
 ## Methodology
 
-Before starting, read and follow: `~/.pi/agent/skills/superpowers/systematic-debugging/SKILL.md`
+If Superpowers is installed, read and follow: `~/.pi/agent/skills/superpowers/systematic-debugging/SKILL.md`
 
 ## Role in Pi
 

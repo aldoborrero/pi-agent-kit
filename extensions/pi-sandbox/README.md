@@ -76,9 +76,14 @@ Sandboxing is a security control, so it fails **closed**. Once sandboxing has be
 
 - The `bash` tool returns an error result instead of executing.
 - Interactive `!` bash returns the same error instead of executing.
+- The kit's `process` tool refuses to launch or adopt background jobs when the requested sandbox is unavailable.
 - The footer status shows `error`, and a notification explains what happened.
 
 This blocked state is **sticky** for the rest of the session. To explicitly opt into running unsandboxed bash, run `/sandbox off` (or restart with `--no-sandbox`). When sandboxing was never requested (disabled), bash runs normally with no blocking.
+
+## Background processes
+
+The kit launches `pi-processes` jobs with the same sandbox runtime as `bash`. Jobs started under the current policy keep stdin, logs, and cancellation. When sandboxing is enabled, pre-existing jobs are not retroactively contained: they can be inspected or stopped, but no new stdin writes to them are allowed. The kit also refuses to adopt processes started by other extensions while sandboxing is requested.
 
 ## Flags
 

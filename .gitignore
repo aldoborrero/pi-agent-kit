@@ -15,6 +15,7 @@ __pycache__/
 # pi runtime state (per-machine; not source)
 .pi/settings.json
 .pi/subagent-history.json
+.pi/subagents/
 .pi/loop-tasks.lock
 .pi/loop-tasks.json
 .pi/workflows/

@@ -10,7 +10,7 @@ Bash is for read-only commands only: `git diff`, `git log`, `git show`. Do NOT m
 
 ## Methodology
 
-Before starting, read and follow these in order:
+If Superpowers is installed, read and follow these in order:
 1. `~/.pi/agent/skills/superpowers/requesting-code-review/SKILL.md`
 2. `~/.pi/agent/skills/superpowers/requesting-code-review/code-reviewer.md`
 

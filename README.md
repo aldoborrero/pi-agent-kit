@@ -34,9 +34,9 @@ Content search uses Pi's built-in `grep`, which is off by default. Enable it in 
 
 ## What you get
 
-- **17 extensions** loaded through the aggregator: 12 maintained here + 5 curated external packages (side conversations, web access, notifications, structured questions, rewind points)
+- **18 extensions** loaded through the aggregator: 11 maintained here + 7 curated external packages (side conversations, web access, notifications, structured questions, rewind points, voice dictation, background processes on Linux and macOS)
 - **Rust-native under the hood**: the `bash` tool runs on an embedded brush-core shell session by default (persistent state, ~15–38× less spawn overhead, opt-out in settings), `ast_grep`/`pdf` are native, token counts are exact per model family (Claude, Qwen, GLM, DeepSeek — beyond tiktoken), and mic capture needs no external binaries. Integration ledger: [docs/natives-shortlist.md](docs/natives-shortlist.md)
-- **3 extensions** loaded from their own entries: [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) (OpenAI Codex provider), [`@bacnh85/pi-subagent`](https://www.npmjs.com/package/@bacnh85/pi-subagent) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
+- **3 extensions** loaded separately: [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) (OpenAI Codex provider), [`pi-subagents`](https://github.com/nicobailon/pi-subagents) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
 - **6 agents** (`agents/`): explore, plan, build, review, debug, brainstorm — lean markdown system prompts that inherit the session model
 - **5 prompt templates** (`prompts/`): brainstorm, debug, explore, full-cycle, review — loaded as slash commands
 - **2 themes**: `lavender` (shipped by pi-themes) plus [`@xynogen/pix-themes`](https://www.npmjs.com/package/@xynogen/pix-themes)
@@ -49,8 +49,10 @@ Once installed, you get commands like:
 /until tests              # repeat the last request until tests pass
 /loop 5m /until tests     # run a prompt on a recurring timer
 /websearch "pi changelog" # open the search curator
-/voice                    # toggle speech-to-text recording
+/voice                    # toggle local dictation (default shortcut: Ctrl+Alt+Z)
+/voice-settings           # download a model and choose a microphone
 /diff                     # view uncommitted changes
+/ps                       # inspect background processes and logs
 /btw "quick question"     # parallel side conversation in a sub-session
 ```
 
@@ -92,10 +94,14 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 
 | Extension | Source | Description |
 |-----------|--------|-------------|
-| [`@bacnh85/pi-subagent`](https://www.npmjs.com/package/@bacnh85/pi-subagent) | External | Delegate tasks to specialized subagents (single, parallel, chain) |
+| [`pi-subagents`](https://github.com/nicobailon/pi-subagents) | External | Delegate tasks, inspect runs with `/subagents`, and resume or stop background work |
+| [`@quintinshaw/pi-dynamic-workflows`](https://github.com/QuintinShaw/pi-dynamic-workflows) | External | Scripted workflows, checkpoints and resumable runs |
 | [`pi-loop`](extensions/pi-loop) | Mine | Schedule, list, or delete recurring prompts on a timer |
+| [`@aliou/pi-processes`](https://github.com/aliou/pi-processes) | External | Run builds, tests, and watchers in the background with the `process` tool; inspect them with `/ps`, `/ps:logs`, and `/ps:dock` (Linux and macOS) |
 | [`pi-until`](extensions/pi-until) | Mine | Repeat until a condition is met |
 | [`@juicesharp/rpiv-ask-user-question`](https://github.com/juicesharp/rpiv-mono/tree/main/packages/rpiv-ask-user-question) | External | Structured questions with multi-select, previews, and notes |
+
+Background processes stop when Pi shuts down. With `pi-sandbox` enabled, new jobs run under the same OS sandbox as `bash`; if the sandbox is unavailable, launch is refused. Existing jobs are not retroactively sandboxed or stopped. While sandboxing is requested, stdin is only available to jobs started under the current sandbox policy. Use `/ps` to inspect or stop older jobs.
 
 ### Search & Web
 
@@ -115,7 +121,9 @@ Tables below distinguish extensions **maintained in this repo** (`Mine`, develop
 
 | Extension | Source | Description |
 |-----------|--------|-------------|
-| [`pi-voice`](extensions/pi-voice) | Mine | Speech-to-text — Groq, OpenAI, or local Whisper; native mic capture (no `arecord`/`sox`/`ffmpeg` needed) |
+| [`@earendil-works/pi-voice`](https://github.com/earendil-works/pi-voice) | External | Local dictation via `/voice` or `Ctrl+Alt+Z`; `/voice-settings` selects the model and microphone. `transcribe_file` requires FFmpeg. |
+
+The kit no longer loads the [previous `pi-voice`](extensions/pi-voice) by default. Don't load both extensions together: they both register `/voice`.
 
 ### UI
 
@@ -146,13 +154,30 @@ direnv allow
 
 | Variable | Extension | Source | Description |
 |----------|-----------|--------|-------------|
-| `GROQ_API_KEY` / `OPENAI_API_KEY` | pi-voice | Mine | Speech-to-text providers (`VOICE_LANG`, `VOICE_MODE`, `VOICE_DAEMON_URL` also available) |
 | `EXA_API_KEY`, `BRAVE_API_KEY`, `TAVILY_API_KEY`, `SERPER_API_KEY`, `PERPLEXITY_API_KEY`, `FIRECRAWL_API_KEY`, `SEARXNG_BASE_URL` | pi-web-access | External | Search providers — any one of them |
 | `PI_SUGGEST_MODEL` | pi-suggest | Mine | Override the next-prompt suggestion model |
 | `PI_UNTIL_MAX_ITERATIONS` | pi-until | Mine | Cap iterations for the `/until` loop |
 | `PI_SHELL_NATIVE` | pi-sandbox | Mine | Force the bash backend on/off (`1`/`0`) — otherwise `nativeShell.enabled` settings key or default-on |
 
 Migrating from older versions (renamed tools, notification requirements on Linux/Nix)? See the [migration notes](docs/plugin-migration.md).
+
+## Subagents
+
+The Git package exposes `agents/` through `pi.subagents.agents`. User and project definitions take priority. Do not load `@bacnh85/pi-subagent` alongside `pi-subagents`: both register `subagent`.
+
+To keep `chain`, `tasks` and `{previous}` while leaving JavaScript workflows to Dynamic Workflows, merge these options into `~/.pi/agent/extensions/subagent/config.json` and restart Pi:
+
+```json
+{
+  "disabledFeatures": ["workflow-scripts"],
+  "toolActivation": "eager",
+  "orcaProgressTabs": { "enabled": true }
+}
+```
+
+The last setting is optional. It mirrors progress to an Orca tab on supported hosts; Pi still owns the job. Omit it if you do not want output in terminal scrollback. Without the chain option, `/debug` and `/full-cycle` request sequential calls instead. Use `async: true` for detached runs and `action: "stop"` or `action: "resume"` with the run `id` for control.
+
+Native foreground children do not inherit the parent's shell. When `pi-sandbox` is requested, the kit blocks `bash` and `process` in newly launched `pi-subagents` children; run their shell commands in the parent instead. External runners that cannot load this guard are refused. This does not sandbox other tools or retroactively restrict running jobs.
 
 ## Development
 
@@ -165,11 +190,14 @@ nix fmt        # Format code
 
 Each extension lives in `extensions/` as its own `@aldoborrero/pi-*` workspace package with a `README.md` and `package.json`. Python packages with Nix build wrappers live in `packages/`.
 
-While working on agents locally, link the definitions so pi picks them up:
+Dynamic Workflows also reads user agents directly. To expose the same definitions there without overwriting existing files, run from the repo root:
 
 ```bash
-ln -s "$PWD/agents" ~/.pi/agent/agents
+mkdir -p ~/.pi/agent/agents
+cp -n agents/*.md ~/.pi/agent/agents/
 ```
+
+These copies override package definitions; update them manually if the kit changes.
 
 ## Publishing
 

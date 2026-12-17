@@ -6,8 +6,8 @@
  * therefore imports each member package's extension factory and invokes it
  * against the same Pi host.
  *
- * `@quintinshaw/pi-dynamic-workflows` and `@bacnh85/pi-subagent` are the
- * exceptions: the root manifest lists their own extension entries in
+ * Workflows, the Codex provider and the subagent adapter are the
+ * exceptions: the root manifest lists their extension entries in
  * `pi.extensions` and Pi loads them next to this aggregator. The workflow
  * engine's package exports do not expose its entry for import at all.
  */
@@ -27,10 +27,11 @@ import registerSandbox from "@aldoborrero/pi-sandbox/src/extension.ts";
 import registerSuggest from "@aldoborrero/pi-suggest/src/extension.ts";
 import registerTuicr from "@aldoborrero/pi-tuicr/src/extension.ts";
 import registerUntil from "@aldoborrero/pi-until/src/extension.ts";
-import registerVoice from "@aldoborrero/pi-voice/src/extension.ts";
+import registerVoice from "@earendil-works/pi-voice/index.ts";
 import registerWebAccess from "pi-web-access/dist/index.js";
 import registerRewind from "pi-rewind-hook/index.ts";
 import { once } from "./once.ts";
+import registerProcesses from "./processes.ts";
 
 type Factory = (pi: never) => void;
 
@@ -54,17 +55,16 @@ const MEMBERS: Factory[] = [
 	registerRewind as Factory,
 ];
 
-export default function (pi: ExtensionAPI): void {
-	// Inside herdr, @bacnh85/pi-subagent runs every delegation as a full `pi`
-	// process in a visible pane instead of in-process. Its `subagent.herdr`
-	// setting is read from `ctx.settings`, which Pi does not provide, so this env
-	// guard is the only switch that takes effect. Default to the in-process
-	// runner; export PI_SUBAGENT_HERDR=auto before starting pi to opt back in.
-	process.env.PI_SUBAGENT_HERDR ??= "off";
-
+export default async function (pi: ExtensionAPI): Promise<void> {
+	let activate = false;
 	once(pi, "pi-agent-kit", () => {
-		for (const register of MEMBERS) {
-			(register as (pi: ExtensionAPI) => void)(pi);
-		}
+		activate = true;
 	});
+	if (!activate) return;
+
+	for (const register of MEMBERS) {
+		(register as (pi: ExtensionAPI) => void)(pi);
+	}
+
+	await registerProcesses(pi);
 }
