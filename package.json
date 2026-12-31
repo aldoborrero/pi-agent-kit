@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@howaboua/pi-codex-provider": "0.1.3",
+    "@nicknisi/pi-artifacts": "1.8.4",
+    "pi-claude-artifacts": "0.1.0",
     "@aldoborrero/pi-common": "*",
     "pi-subagents": "0.90.0",
     "@quintinshaw/pi-dynamic-workflows": "3.17.0"
@@ -51,7 +53,8 @@
       "prompts"
     ],
     "skills": [
-      "node_modules/@quintinshaw/pi-dynamic-workflows/skills"
+      "node_modules/@quintinshaw/pi-dynamic-workflows/skills",
+      "node_modules/pi-claude-artifacts/skills"
     ],
     "themes": [
       "extensions/pi-themes/themes",
@@ -60,6 +63,8 @@
     "extensions": [
       "extensions/pi-agent-kit",
       "node_modules/@howaboua/pi-codex-provider/dist/index.js",
+      "node_modules/@nicknisi/pi-artifacts/index.ts",
+      "node_modules/pi-claude-artifacts/index.ts",
       "scripts/subagents.ts",
       "node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts"
     ]

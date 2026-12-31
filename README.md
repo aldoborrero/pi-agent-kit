@@ -36,7 +36,7 @@ Content search uses Pi's built-in `grep`, which is off by default. Enable it in 
 
 - **18 extensions** loaded through the aggregator: 11 maintained here + 7 curated external packages (side conversations, web access, notifications, structured questions, rewind points, voice dictation, background processes on Linux and macOS)
 - **Rust-native under the hood**: the `bash` tool runs on an embedded brush-core shell session by default (persistent state, ~15–38× less spawn overhead, opt-out in settings), `ast_grep`/`pdf` are native, token counts are exact per model family (Claude, Qwen, GLM, DeepSeek — beyond tiktoken), and mic capture needs no external binaries. Integration ledger: [docs/natives-shortlist.md](docs/natives-shortlist.md)
-- **3 extensions** loaded separately: [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) (OpenAI Codex provider), [`pi-subagents`](https://github.com/nicobailon/pi-subagents) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
+- **5 extensions** loaded separately: [`@nicknisi/pi-artifacts`](https://www.npmjs.com/package/@nicknisi/pi-artifacts) (local previews), [`pi-claude-artifacts`](https://www.npmjs.com/package/pi-claude-artifacts) (Claude imports), [`@howaboua/pi-codex-provider`](https://www.npmjs.com/package/@howaboua/pi-codex-provider) (OpenAI Codex provider), [`pi-subagents`](https://github.com/nicobailon/pi-subagents) (task delegation) and [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) (deterministic workflow orchestration)
 - **6 agents** (`agents/`): explore, plan, build, review, debug, brainstorm — lean markdown system prompts that inherit the session model
 - **5 prompt templates** (`prompts/`): brainstorm, debug, explore, full-cycle, review — loaded as slash commands
 - **2 themes**: `lavender` (shipped by pi-themes) plus [`@xynogen/pix-themes`](https://www.npmjs.com/package/@xynogen/pix-themes)
@@ -108,6 +108,17 @@ Background processes stop when Pi shuts down. With `pi-sandbox` enabled, new job
 | Extension | Source | Description |
 |-----------|--------|-------------|
 | [`pi-web-access`](https://github.com/nicobailon/pi-web-access) | External | Web search, page/PDF extraction, repository and video access |
+
+### Artifacts
+
+| Extension | Source | Description |
+|---|---|---|
+| [`@nicknisi/pi-artifacts`](https://www.npmjs.com/package/@nicknisi/pi-artifacts) | External | Create and update local HTML or Markdown previews with `artifact`; browse them with `/artifacts`. |
+| [`pi-claude-artifacts`](https://github.com/KevinSleegers/pi-claude-artifacts) | External | List and fetch Claude Designs and single pages with `claude_artifact_list` and `claude_artifact_fetch`. Includes the `claude-design` skill. |
+
+Local previews do not require Claude. Keep sensitive content local: sharing as a GitHub gist uploads it, even when the gist is secret.
+
+For Claude imports, use Claude Code 2.1.312+ and Node.js 22.19+. Run `/claude-artifacts-login` for instructions, then `/claude-artifacts-status` to verify the account. The default login directory is `~/.claude-artifacts`, separate from `~/.claude`. Listing and fetching use Haiku against your Claude quota even if Pi uses another model. Fetch writes local files but does not modify the remote artifact. Content read by Pi can be sent to its active provider.
 
 ### Environment & Integration
 
