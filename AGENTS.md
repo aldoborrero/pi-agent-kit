@@ -22,14 +22,15 @@ agent-kit/
 └── .worktrees/       # gitignored — git worktrees for parallel work (see Workflow)
 ```
 
-Root `package.json` lists four entries in `pi.extensions`: `extensions/pi-agent-kit`,
+Root `package.json` lists six entries in `pi.extensions`: `extensions/pi-agent-kit`,
+`node_modules/@nicknisi/pi-artifacts/index.ts`, `node_modules/pi-claude-artifacts/index.ts`,
 `node_modules/@howaboua/pi-codex-provider/dist/index.js`, and the
 separate entries for `pi-subagents` (`scripts/subagents.ts`) and `@quintinshaw/pi-dynamic-workflows`
 (`node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts`). The aggregator
 (`extensions/pi-agent-kit/src/extension.ts`) imports each active member extension's factory (including the external question, web, and notification factories) and
-calls it against the same Pi host. The three external packages load from their own entries and
+calls it against the same Pi host. The five external packages load separately and
 register their tools and commands themselves; the workflow engine's package exports do not
-expose its entry for import at all, and root `pi.skills` exposes its two skills.
+expose its entry for import at all, and root `pi.skills` exposes its two skills plus `claude-design` from `pi-claude-artifacts`.
 
 ## Environment Variables
 
@@ -64,6 +65,8 @@ direnv allow
 | `/diff` | pi-diff | View uncommitted changes (tuicr/delta/git diff) |
 | `/voice`, `/voice-settings` | @earendil-works/pi-voice | Toggle local dictation (default shortcut: Ctrl+Alt+Z), configure the model and microphone |
 | `/sandbox [on\|off]` | pi-sandbox | Toggle OS-level bash sandboxing or show status |
+| `/artifacts` | @nicknisi/pi-artifacts | Browse local previews |
+| `/claude-artifacts-login`, `/claude-artifacts-status` | pi-claude-artifacts | Show setup instructions and check the separate Claude login |
 | `/context` | pi-context | Show loaded context overview (tokens, extensions, cost) |
 | `/ps`, `/ps:logs`, `/ps:dock` | @aliou/pi-processes | Inspect and manage background shell processes (Linux and macOS) |
 | `/btw <question>` | pi-btw | Parallel side conversation in a real sub-session with tool access (`/side` alias; `/btw:new`, `/btw:tangent`, `/btw:ask`, `/btw:clear`, `/btw:model`, `/btw:inject`, `/btw:summarize`) |
@@ -81,6 +84,8 @@ direnv allow
 
 | Tool | Extension | Description |
 |------|-----------|-------------|
+| `artifact` | @nicknisi/pi-artifacts | Local HTML/Markdown previews; do not upload to a gist without explicit permission |
+| `claude_artifact_list`, `claude_artifact_fetch` | pi-claude-artifacts | Read Claude Designs and pages via Claude Code. Only use when requested: calls spend Claude quota and may expose content to the current model. |
 | `web_search` | pi-web-access | Web search across configured providers; schema differs from the retired local tool |
 | `fetch_content` | pi-web-access | Extract pages, PDFs, repositories, and videos |
 | `ast_grep` | pi-natives | Structural code search via AST patterns — native pattern mode (Rust), CLI fallback for rule/inspect |
@@ -152,7 +157,7 @@ loader other extensions consume. Rules that keep this sane:
 - Use event hooks (`session_start`, `tool_result`, etc.) for side effects
 - Each extension has its own directory with a `README.md` and `package.json`
 - **If an extension directory has multiple `.ts` files** (including `.d.ts` shims), the `package.json` must point `pi.extensions` at the entry file. Without this, pi scans the directory and tries to load every `.ts` file as an extension.
-- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@howaboua/pi-codex-provider`, `pi-subagents` (via `scripts/subagents.ts`) and `@quintinshaw/pi-dynamic-workflows` entries.
+- The `pi-agent-kit` aggregator imports every member extension's factory and invokes it against the same Pi host; the root `pi.extensions` lists `extensions/pi-agent-kit` plus the `@nicknisi/pi-artifacts`, `pi-claude-artifacts`, `@howaboua/pi-codex-provider`, `pi-subagents` (via `scripts/subagents.ts`) and `@quintinshaw/pi-dynamic-workflows` entries.
 
 ### Idempotency (`once.ts`)
 
